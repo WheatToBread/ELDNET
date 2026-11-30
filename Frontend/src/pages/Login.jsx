@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import AuthLayout from '../components/AuthLayout.jsx';
-import { apiFetch, errorMessage, setToken, toUser } from '../api.js';
+import { apiFetch, errorMessage, setToken, toUser } from '../services/api.js';
 
 const MAX = 50;
 
