@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Eldnet.Api")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+8b2707be02acb49fba0856476e14804d7f53fe68")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+7f9c20b82f8fa49d665a4dbb2fbb801539634d0f")]
 [assembly: System.Reflection.AssemblyProductAttribute("Eldnet.Api")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Eldnet.Api")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

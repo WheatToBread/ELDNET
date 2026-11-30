@@ -11,11 +11,24 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
-// CORS: allow the Vite dev server
+// CORS: allow the Vite dev server and the deployed Vercel site.
+// Extra origins can be added with the Cors__AllowedOrigins environment variable (comma-separated).
+var allowedOrigins = new List<string>
+{
+    "http://localhost:5173",
+    "https://eldnet-taupe.vercel.app"
+};
+var extraOrigins = builder.Configuration["Cors:AllowedOrigins"];
+if (!string.IsNullOrWhiteSpace(extraOrigins))
+{
+    allowedOrigins.AddRange(extraOrigins.Split(
+        ',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+}
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("Frontend", policy =>
-        policy.WithOrigins("http://localhost:5173")
+        policy.WithOrigins(allowedOrigins.ToArray())
               .AllowAnyHeader()
               .AllowAnyMethod());
 });
@@ -65,9 +78,10 @@ using (var scope = app.Services.CreateScope())
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    // Render terminates HTTPS at its proxy, so only redirect locally.
+    app.UseHttpsRedirection();
 }
 
-app.UseHttpsRedirection();
 app.UseCors("Frontend");
 app.UseAuthentication();   // who are you?  (must come before authorization)
 app.UseAuthorization();    // are you allowed?
