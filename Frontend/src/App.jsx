@@ -3,9 +3,7 @@ import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 import Home from './pages/Home.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
-
-// Optional Codespaces .env: VITE_API_BASE_URL=https://your-backend-domain
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+import { apiFetch, getToken, setToken, toUser } from './api.js';
 
 export default function App() {
   const [page, setPage] = useState('login');
@@ -18,17 +16,20 @@ export default function App() {
 
   useEffect(() => {
     if (devPreview) { setChecking(false); return; }
+    // No saved token means nobody is logged in, so skip the server call
+    if (!getToken()) { setChecking(false); return; }
+
     const controller = new AbortController();
     async function checkSession() {
       try {
-        const response = await fetch(`${API_BASE}/api/auth/me`, {
-          credentials: 'include', signal: controller.signal,
-        });
-        if (!response.ok) throw new Error('Not authenticated');
-        const student = await response.json();
-        if (!controller.signal.aborted) setUser(student);
+        const { ok, data } = await apiFetch('/api/auth/me', { signal: controller.signal });
+        if (!ok) throw new Error('Not authenticated');
+        if (!controller.signal.aborted) setUser(toUser(data));
       } catch (error) {
-        if (error.name !== 'AbortError' && !controller.signal.aborted) setUser(null);
+        if (error.name !== 'AbortError' && !controller.signal.aborted) {
+          setToken(null); // expired or invalid token
+          setUser(null);
+        }
       } finally {
         if (!controller.signal.aborted) setChecking(false);
       }
@@ -37,23 +38,21 @@ export default function App() {
     return () => controller.abort();
   }, [devPreview]);
 
-  async function logout() {
+  function logout() {
     if (devPreview) { window.location.assign('/'); return; }
-    try {
-      await fetch(`${API_BASE}/api/auth/logout`, {
-        method: 'POST', credentials: 'include',
-      });
-    } catch {
-      // Network failure: hide protected UI but server should revoke session too.
-    } finally { setUser(null); setPage('login'); }
+    setToken(null);
+    setUser(null);
+    setPage('login');
   }
 
   if (devPreview) return <Home user={{ name: 'Preview Student' }} onLogout={logout} />;
   if (checking) return <div role="status" className="grid min-h-screen place-items-center bg-slate-50 font-semibold text-slate-700">Checking your session…</div>;
-  if (!user && page === 'register') return <Register onBack={() => setPage('login')} />;
+  if (!user && page === 'register') {
+    return <Register onBack={() => setPage('login')} onRegistered={setUser} />;
+  }
 
   return (
-    <ProtectedRoute isAuthenticated={Boolean(user)} fallback={<Login onRegister={() => setPage('register')} />}>
+    <ProtectedRoute isAuthenticated={Boolean(user)} fallback={<Login onRegister={() => setPage('register')} onLogin={setUser} />}>
       <Home user={user} onLogout={logout} />
     </ProtectedRoute>
   );

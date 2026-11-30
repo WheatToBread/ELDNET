@@ -1,18 +1,36 @@
 import { useState } from 'react';
 import libraryBg from '../assets/library-bg.jpg';
+import { apiFetch, errorMessage, setToken, toUser } from '../api.js';
 
 const MAX = 50;
 
-export default function Login({ onRegister }) {
+export default function Login({ onRegister, onLogin }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState('');
 
-  function handleLogin(event) {
-    event.preventDefault();
-    setMessage('Login will be connected to ASP.NET later.');
+  async function handleLogin(event) {
+  event.preventDefault();
+  setMessage('');
+  setLoading(true);
+  try {
+    const { ok, data } = await apiFetch('/api/auth/login', {
+      method: 'POST',
+      body: { email, password },
+    });
+    if (!ok) {
+      setMessage(errorMessage(data, 'Login failed.'));
+      return;
+    }
+    setToken(data.token);
+    onLogin(toUser(data));
+  } catch {
+    setMessage('Cannot reach the server. Is the backend running?');
+  } finally {
+    setLoading(false);
   }
+}
 
   return (
     <main className="relative flex min-h-screen min-h-[100dvh] min-w-0 items-center justify-center bg-cover bg-center bg-no-repeat px-3 py-6 sm:px-6 sm:py-10"

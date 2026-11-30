@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import libraryBg from '../assets/library-bg.jpg';
+import { apiFetch, errorMessage, setToken, toUser } from '../api.js';
 
 const MAX = 50;
 
-export default function Register({ onBack }) {
+export default function Register({ onBack, onRegistered }) {
+  const [loading, setLoading] = useState(false);
   const [form, setForm] = useState({ fullName: '', email: '', password: '', confirmPassword: '' });
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -11,14 +13,28 @@ export default function Register({ onBack }) {
 
   const updateField = (field, value) => setForm((prev) => ({ ...prev, [field]: value }));
 
-  function handleRegister(event) {
-    event.preventDefault();
-    if (form.password !== form.confirmPassword) {
-      setMessage('Passwords do not match.');
+  async function handleRegister(event) {
+  event.preventDefault();
+  setMessage('');
+  if (form.password !== form.confirmPassword) {
+    setMessage('Passwords do not match.');
+    return;
+  }
+  setLoading(true);
+  try {
+    const { ok, data } = await apiFetch('/api/auth/register', { method: 'POST', body: form });
+    if (!ok) {
+      setMessage(errorMessage(data, 'Registration failed.'));
       return;
     }
-    setMessage('Registration will be connected to ASP.NET later.');
+    setToken(data.token);
+    onRegistered(toUser(data));
+  } catch {
+    setMessage('Cannot reach the server. Is the backend running?');
+  } finally {
+    setLoading(false);
   }
+}
 
   return (
     <main className="relative flex min-h-screen min-h-[100dvh] min-w-0 items-center justify-center bg-cover bg-center bg-no-repeat px-3 py-6 sm:px-6 sm:py-10"
@@ -71,7 +87,7 @@ export default function Register({ onBack }) {
             </div>
             <p className="mt-1 text-right text-xs text-gray-500">{form.confirmPassword.length} / {MAX} characters</p>
           </div>
-          <button type="submit" className="min-h-12 w-full cursor-pointer rounded-lg bg-amber-900 py-3 font-semibold text-white transition hover:bg-amber-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-900">Register</button>
+          <button type="submit" disabled={loading} className="min-h-12 w-full cursor-pointer rounded-lg bg-amber-900 py-3 font-semibold text-white transition hover:bg-amber-800 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-900">{loading ? 'Creating account…' : 'Register'}</button>
         </form>
         {message && <p role="status" className="mt-4 break-words text-center text-sm text-amber-900">{message}</p>}
         <div className="mt-6 text-center">
