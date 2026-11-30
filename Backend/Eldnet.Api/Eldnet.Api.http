@@ -1,4 +1,4 @@
-@host = https://localhost:PORT
+@host = http://localhost:5206
 
 ### Register
 POST {{host}}/api/auth/register
@@ -22,7 +22,7 @@ Content-Type: application/json
 
 ### Me (paste the token from login)
 GET {{host}}/api/auth/me
-Authorization: Bearer PASTE_TOKEN_HERE
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5N2ZlNjcxOC1hZjBkLTRlOGQtYjNjMS0yMDU0YTE0ZWNjYTgiLCJlbWFpbCI6ImpvaG5AZ21haWwuY29tIiwibmFtZSI6IkpvaG4gRG9lIiwiZXhwIjoxNzk1NjE4Njc0LCJpc3MiOiJFbGRuZXQuQXBpIiwiYXVkIjoiRWxkbmV0LkZyb250ZW5kIn0.7ARjcKwBvqi0DjcStDnANx7XXcaIfw6R3uBW4bSUvIE
 
 ### Books (public)
 GET {{host}}/api/books
