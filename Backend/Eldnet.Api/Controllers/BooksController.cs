@@ -20,45 +20,69 @@ public class BooksController : ControllerBase
     }
 
     private string? CurrentUserId => User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
+    private string CurrentUserName => User.FindFirst("name")?.Value ?? "Student";
 
-    // GET api/books  (public: BrowseBooks page)
-    [HttpGet]
-    public async Task<ActionResult<List<Book>>> GetAll()
+    private static BookResponseDto ToResponse(Book b, string? userId) => new()
     {
-        return await _db.Books.AsNoTracking().OrderBy(b => b.Id).ToListAsync();
+        Id = b.Id,
+        Title = b.Title,
+        Price = b.Price,
+        Subject = b.Subject,
+        Condition = b.Condition,
+        Course = b.Course,
+        Note = b.Note,
+        ConditionDetails = b.ConditionDetails,
+        Edition = b.Edition,
+        Location = b.Location,
+        SellerName = b.SellerName,
+        IsMine = userId != null && b.SellerId == userId
+    };
+
+    // GET api/books (public)
+    [HttpGet]
+    public async Task<ActionResult<List<BookResponseDto>>> GetAll()
+    {
+        var userId = CurrentUserId;
+        var books = await _db.Books.AsNoTracking().OrderByDescending(b => b.Id).ToListAsync();
+        return books.Select(b => ToResponse(b, userId)).ToList();
     }
 
-    // GET api/books/2  (public: BookDetails page)
+    // GET api/books/2 (public)
     [HttpGet("{id}")]
-    public async Task<ActionResult<Book>> GetById(int id)
+    public async Task<ActionResult<BookResponseDto>> GetById(int id)
     {
         var book = await _db.Books.AsNoTracking().FirstOrDefaultAsync(b => b.Id == id);
         if (book == null) return NotFound();
-        return book;
+        return ToResponse(book, CurrentUserId);
     }
 
-    // POST api/books  (SellBook page; must be logged in)
+    // POST api/books (must be logged in)
     [Authorize]
     [HttpPost]
-    public async Task<ActionResult<Book>> Create(BookDto dto)
+    public async Task<ActionResult<BookResponseDto>> Create(BookDto dto)
     {
         var book = new Book
         {
-            Title = dto.Title,
-            Author = dto.Author,
+            Title = dto.Title.Trim(),
             Price = dto.Price,
+            Subject = dto.Subject,
             Condition = dto.Condition,
-            Description = dto.Description,
+            Course = dto.Course.Trim(),
+            Note = dto.Note.Trim(),
+            ConditionDetails = dto.ConditionDetails.Trim(),
+            Edition = string.IsNullOrWhiteSpace(dto.Edition) ? "Student listing" : dto.Edition.Trim(),
+            Location = string.IsNullOrWhiteSpace(dto.Location) ? "Arrange on campus" : dto.Location.Trim(),
+            SellerName = CurrentUserName,
             SellerId = CurrentUserId
         };
 
         _db.Books.Add(book);
         await _db.SaveChangesAsync();
 
-        return CreatedAtAction(nameof(GetById), new { id = book.Id }, book);
+        return CreatedAtAction(nameof(GetById), new { id = book.Id }, ToResponse(book, CurrentUserId));
     }
 
-    // PUT api/books/2  (only the seller can edit)
+    // PUT api/books/2 (only the seller)
     [Authorize]
     [HttpPut("{id}")]
     public async Task<IActionResult> Update(int id, BookDto dto)
@@ -67,17 +91,21 @@ public class BooksController : ControllerBase
         if (book == null) return NotFound();
         if (book.SellerId != CurrentUserId) return Forbid();
 
-        book.Title = dto.Title;
-        book.Author = dto.Author;
+        book.Title = dto.Title.Trim();
         book.Price = dto.Price;
+        book.Subject = dto.Subject;
         book.Condition = dto.Condition;
-        book.Description = dto.Description;
+        book.Course = dto.Course.Trim();
+        book.Note = dto.Note.Trim();
+        book.ConditionDetails = dto.ConditionDetails.Trim();
+        if (!string.IsNullOrWhiteSpace(dto.Edition)) book.Edition = dto.Edition.Trim();
+        if (!string.IsNullOrWhiteSpace(dto.Location)) book.Location = dto.Location.Trim();
 
         await _db.SaveChangesAsync();
         return NoContent();
     }
 
-    // DELETE api/books/2  (only the seller can delete)
+    // DELETE api/books/2 (only the seller)
     [Authorize]
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(int id)

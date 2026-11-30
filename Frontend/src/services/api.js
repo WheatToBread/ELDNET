@@ -42,3 +42,31 @@ export function errorMessage(data, fallback = 'Something went wrong. Please try 
 export function toUser(data) {
   return { name: data.fullName, fullName: data.fullName, email: data.email };
 }
+
+// Cover colors aren't stored in the database, so pick a set per book
+const COVER_STYLES = [
+  { color: '#D9E2E5', ink: '#354C57', ribbon: '#C94A32' },
+  { color: '#EADFC8', ink: '#5A4630', ribbon: '#2F6B5E' },
+  { color: '#E4D5DC', ink: '#593A4A', ribbon: '#B8862B' },
+  { color: '#D8E4D3', ink: '#33503A', ribbon: '#7A3E2B' },
+];
+
+// Converts a book from the API into the shape your components use
+export function toCardBook(b) {
+  return {
+    id: `db-${b.id}`,
+    dbId: b.id,
+    title: b.title,
+    price: Number(b.price),
+    subject: b.subject,
+    condition: b.condition,
+    seller: b.sellerName || 'Student',
+    location: b.location || 'Arrange on campus',
+    edition: b.edition || 'Student listing',
+    note: b.note || '',
+    course: b.course || '',
+    conditionDetails: b.conditionDetails || '',
+    isMine: b.isMine,
+    ...COVER_STYLES[b.id % COVER_STYLES.length],
+  };
+}

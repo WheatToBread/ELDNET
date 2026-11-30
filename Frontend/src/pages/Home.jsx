@@ -6,6 +6,7 @@ import BookCover from '../components/BookCover.jsx';
 import WearMeter from '../components/WearMeter.jsx';
 import { conditionHistory, courseHistory, sellerNote } from '../data/bookHistory.js';
 import { categories, sampleBooks } from '../data/books.js';
+import { apiFetch, errorMessage, toCardBook } from '../api.js';
 
 const blankDraft = { title: '', price: '', subject: 'Engineering', condition: 'Good', course: '', note: '', conditionDetails: '' };
 const MAX = 50;
@@ -19,12 +20,12 @@ export default function Home({ user, onLogout }) {
   const [selectedBook, setSelectedBook] = useState(null);
   const [showSell, setShowSell] = useState(false);
   const [draft, setDraft] = useState(blankDraft);
-  const [extraBooks, setExtraBooks] = useState([]);
+  const [apiBooks, setApiBooks] = useState([]);
   const dialogRef = useRef(null);
   const [notice, setNotice] = useState('');
   const [draftError, setDraftError] = useState('');
 
-  const books = useMemo(() => [...extraBooks, ...sampleBooks], [extraBooks]);
+  const books = useMemo(() => [...apiBooks, ...sampleBooks], [apiBooks]);
   const visible = useMemo(() => {
     const term = search.trim().toLowerCase();
     const result = books.filter(book =>
@@ -49,23 +50,46 @@ export default function Home({ user, onLogout }) {
       setDraftError('Title required. Price: ₱1–100,000.');
       return;
     }
-    setExtraBooks(prev => [{
-      id: `demo-${Date.now()}`, title: draft.title.trim(), price,
-      subject: draft.subject, condition: draft.condition, seller: user?.name || 'Student',
-      location: 'Arrange on campus', edition: 'Student listing',
-      note: draft.note.trim() || 'Demo listing. Not stored yet.',
-      course: draft.course.trim(), conditionDetails: draft.conditionDetails.trim(),
-      color: '#D9E2E5', ink: '#354C57', ribbon: '#C94A32',
-    }, ...prev]);
-    setDraftError('');
-    setDraft(blankDraft);
-    setShowSell(false);
-    setCategory('All books');
-    setOnlySaved(false);
-    setSearch('');
-    setNotice('Listed. Reloading clears demo books.');
-    document.querySelector('#browse')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    async function postBook(event) {
+  event.preventDefault();
+  const price = Number(draft.price);
+  if (!draft.title.trim() || !Number.isFinite(price) || price < 1 || price > 100000) {
+    setDraftError('Title required. Price: ₱1–100,000.');
+    return;
   }
+  try {
+    const { ok, status, data } = await apiFetch('/api/books', {
+      method: 'POST',
+      body: {
+        title: draft.title.trim(),
+        price,
+        subject: draft.subject,
+        condition: draft.condition,
+        course: draft.course.trim(),
+        note: draft.note.trim(),
+        conditionDetails: draft.conditionDetails.trim(),
+      },
+    });
+    if (!ok) {
+      setDraftError(status === 401
+        ? 'Your session expired. Please log in again.'
+        : errorMessage(data, 'Could not list the book.'));
+      return;
+    }
+    setApiBooks(prev => [toCardBook(data), ...prev]);
+  } catch {
+    setDraftError('Cannot reach the server. Is the backend running?');
+    return;
+  }
+  setDraftError('');
+  setDraft(blankDraft);
+  setShowSell(false);
+  setCategory('All books');
+  setOnlySaved(false);
+  setSearch('');
+  setNotice('Listed!');
+  document.querySelector('#browse')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+}
 
   useEffect(() => {
     if (!selectedBook && !showSell) return;
@@ -73,7 +97,19 @@ export default function Home({ user, onLogout }) {
     document.body.style.overflow = 'hidden';
     return () => { document.body.style.overflow = previousOverflow; };
   }, [selectedBook, showSell]);
-
+  useEffect(() => {
+  const controller = new AbortController();
+  async function loadBooks() {
+    try {
+      const { ok, data } = await apiFetch('/api/books', { signal: controller.signal });
+      if (ok && Array.isArray(data)) setApiBooks(data.map(toCardBook));
+    } catch {
+      // Backend offline: the sample books still show
+    }
+  }
+  loadBooks();
+  return () => controller.abort();
+}, []);
   useEffect(() => {
     if (!selectedBook && !showSell) return;
     const onKey = event => {

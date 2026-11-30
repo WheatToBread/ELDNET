@@ -5,11 +5,15 @@ namespace Eldnet.Api.Models
         public int Id { get; set; }
         public string Title { get; set; } = string.Empty;
         public decimal Price { get; set; }
-        public string Author { get; set; } = string.Empty;
+        public string Subject { get; set; } = string.Empty;
         public string Condition { get; set; } = string.Empty;
-        public string Description { get; set; } = string.Empty;
+        public string Course { get; set; } = string.Empty;
+        public string Note { get; set; } = string.Empty;
+        public string ConditionDetails { get; set; } = string.Empty;
+        public string Edition { get; set; } = string.Empty;
+        public string Location { get; set; } = string.Empty;
 
-        // The user who is selling this book (null for the seeded sample books)
+        public string SellerName { get; set; } = string.Empty;
         public string? SellerId { get; set; }
     }
 }
