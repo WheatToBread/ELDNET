@@ -46,10 +46,8 @@ export default function App() {
   }
 
   if (devPreview) return <Home user={{ name: 'Preview Student' }} onLogout={logout} />;
-  if (checking) return <div role="status" className="grid min-h-screen place-items-center bg-slate-50 font-semibold text-slate-700">Checking your session…</div>;
-  if (!user && page === 'register') {
-    return <Register onBack={() => setPage('login')} onRegistered={setUser} />;
-  }
+  if (checking) return <div role="status" className="session-loading">Checking your session…</div>;
+  if (!user && page === 'register') return <Register onBack={() => setPage('login')} onRegistered={setUser} />;
 
   return (
     <ProtectedRoute isAuthenticated={Boolean(user)} fallback={<Login onRegister={() => setPage('register')} onLogin={setUser} />}>
