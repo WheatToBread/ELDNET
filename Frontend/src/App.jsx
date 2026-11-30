@@ -3,7 +3,7 @@ import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 import Home from './pages/Home.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
-import { apiFetch, getToken, setToken, toUser } from './api.js';
+import { apiFetch, getToken, setToken, toUser } from './services/api.js';
 
 export default function App() {
   const [page, setPage] = useState('login');
