@@ -33,9 +33,12 @@ builder.Services.AddCors(options =>
               .AllowAnyMethod());
 });
 
-// Database (SQLite file: eldnet.db)
+// Database (PostgreSQL - Neon)
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("Database connection string is missing.");
+
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseNpgsql(connectionString));
 
 // Identity: users + password hashing
 builder.Services.AddIdentityCore<ApplicationUser>(options =>
