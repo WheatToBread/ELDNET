@@ -1,6 +1,11 @@
-bin/
-obj/
-.vs/
+# .NET generated files
+**/bin/
+**/obj/
+
+# Node.js dependencies
+**/node_modules/
+
+# Local databases
 *.db
 *.db-shm
 *.db-wal
