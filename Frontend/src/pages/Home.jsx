@@ -95,7 +95,7 @@ const [purchaseError, setPurchaseError] = useState('');
 
     try {
         const { ok, status, data } = await apiFetch(
-            `/api/purchaserequests/${selectedBook.id}`,
+            `/api/purchaserequests/${String(selectedBook.id).replace(/^db-/, '')}`,
             {
                 method: 'POST',
                 body: {
