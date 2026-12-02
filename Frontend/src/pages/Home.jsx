@@ -104,14 +104,14 @@ const [purchaseError, setPurchaseError] = useState('');
             }
         );
 
-        if (!ok) {
-            setPurchaseError(
-                status === 401
-                    ? 'Your session expired. Please log in again.'
-                    : errorMessage(data, 'Could not send your purchase request.')
-            );
-            return;
-        }
+       if (!ok) {
+    setPurchaseError(
+        `Request failed (${status}): ${
+            errorMessage(data, 'Could not send your purchase request.')
+        }`
+    );
+    return;
+}
 
         setPurchaseNotice('Your purchase request was sent to the seller!');
         setPurchaseMessage('');
