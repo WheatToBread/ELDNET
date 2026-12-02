@@ -1,3 +1,4 @@
+
 using System.IdentityModel.Tokens.Jwt;
 using Eldnet.Api.Data;
 using Eldnet.Api.DTOs;
@@ -19,10 +20,16 @@ public class BooksController : ControllerBase
         _db = db;
     }
 
-    private string? CurrentUserId => User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
-    private string CurrentUserName => User.FindFirst("name")?.Value ?? "Student";
+    private string? CurrentUserId =>
+        User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
 
-    private static BookResponseDto ToResponse(Book b, string? userId) => new()
+    private string CurrentUserName =>
+        User.FindFirst("name")?.Value ?? "Student";
+
+    private static BookResponseDto ToResponse(
+        Book b,
+        string? userId,
+        bool isSold = false) => new()
     {
         Id = b.Id,
         Title = b.Title,
@@ -35,28 +42,53 @@ public class BooksController : ControllerBase
         Edition = b.Edition,
         Location = b.Location,
         SellerName = b.SellerName,
-        IsMine = userId != null && b.SellerId == userId
+        IsMine = userId != null && b.SellerId == userId,
+        IsSold = isSold
     };
 
-    // GET api/books (public)
+    // GET api/books
     [HttpGet]
     public async Task<ActionResult<List<BookResponseDto>>> GetAll()
     {
         var userId = CurrentUserId;
-        var books = await _db.Books.AsNoTracking().OrderByDescending(b => b.Id).ToListAsync();
-        return books.Select(b => ToResponse(b, userId)).ToList();
+
+        var soldBookIds = await _db.PurchaseRequests
+            .AsNoTracking()
+            .Where(r => r.Status == "Accepted")
+            .Select(r => r.BookId)
+            .Distinct()
+            .ToListAsync();
+
+        var soldIds = soldBookIds.ToHashSet();
+
+        var books = await _db.Books
+            .AsNoTracking()
+            .OrderByDescending(b => b.Id)
+            .ToListAsync();
+
+        return books
+            .Select(b => ToResponse(b, userId, soldIds.Contains(b.Id)))
+            .ToList();
     }
 
-    // GET api/books/2 (public)
+    // GET api/books/2
     [HttpGet("{id}")]
     public async Task<ActionResult<BookResponseDto>> GetById(int id)
     {
-        var book = await _db.Books.AsNoTracking().FirstOrDefaultAsync(b => b.Id == id);
-        if (book == null) return NotFound();
-        return ToResponse(book, CurrentUserId);
+        var book = await _db.Books
+            .AsNoTracking()
+            .FirstOrDefaultAsync(b => b.Id == id);
+
+        if (book == null)
+            return NotFound();
+
+        var isSold = await _db.PurchaseRequests
+            .AnyAsync(r => r.BookId == id && r.Status == "Accepted");
+
+        return ToResponse(book, CurrentUserId, isSold);
     }
 
-    // POST api/books (must be logged in)
+    // POST api/books
     [Authorize]
     [HttpPost]
     public async Task<ActionResult<BookResponseDto>> Create(BookDto dto)
@@ -70,8 +102,12 @@ public class BooksController : ControllerBase
             Course = dto.Course.Trim(),
             Note = dto.Note.Trim(),
             ConditionDetails = dto.ConditionDetails.Trim(),
-            Edition = string.IsNullOrWhiteSpace(dto.Edition) ? "Student listing" : dto.Edition.Trim(),
-            Location = string.IsNullOrWhiteSpace(dto.Location) ? "Arrange on campus" : dto.Location.Trim(),
+            Edition = string.IsNullOrWhiteSpace(dto.Edition)
+                ? "Student listing"
+                : dto.Edition.Trim(),
+            Location = string.IsNullOrWhiteSpace(dto.Location)
+                ? "Arrange on campus"
+                : dto.Location.Trim(),
             SellerName = CurrentUserName,
             SellerId = CurrentUserId
         };
@@ -79,17 +115,30 @@ public class BooksController : ControllerBase
         _db.Books.Add(book);
         await _db.SaveChangesAsync();
 
-        return CreatedAtAction(nameof(GetById), new { id = book.Id }, ToResponse(book, CurrentUserId));
+        return CreatedAtAction(
+            nameof(GetById),
+            new { id = book.Id },
+            ToResponse(book, CurrentUserId));
     }
 
-    // PUT api/books/2 (only the seller)
+    // PUT api/books/2
     [Authorize]
     [HttpPut("{id}")]
     public async Task<IActionResult> Update(int id, BookDto dto)
     {
         var book = await _db.Books.FindAsync(id);
-        if (book == null) return NotFound();
-        if (book.SellerId != CurrentUserId) return Forbid();
+
+        if (book == null)
+            return NotFound();
+
+        if (book.SellerId != CurrentUserId)
+            return Forbid();
+
+        var isSold = await _db.PurchaseRequests
+            .AnyAsync(r => r.BookId == id && r.Status == "Accepted");
+
+        if (isSold)
+            return BadRequest(new { message = "Sold books cannot be edited." });
 
         book.Title = dto.Title.Trim();
         book.Price = dto.Price;
@@ -98,24 +147,40 @@ public class BooksController : ControllerBase
         book.Course = dto.Course.Trim();
         book.Note = dto.Note.Trim();
         book.ConditionDetails = dto.ConditionDetails.Trim();
-        if (!string.IsNullOrWhiteSpace(dto.Edition)) book.Edition = dto.Edition.Trim();
-        if (!string.IsNullOrWhiteSpace(dto.Location)) book.Location = dto.Location.Trim();
+
+        if (!string.IsNullOrWhiteSpace(dto.Edition))
+            book.Edition = dto.Edition.Trim();
+
+        if (!string.IsNullOrWhiteSpace(dto.Location))
+            book.Location = dto.Location.Trim();
 
         await _db.SaveChangesAsync();
+
         return NoContent();
     }
 
-    // DELETE api/books/2 (only the seller)
+    // DELETE api/books/2
     [Authorize]
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(int id)
     {
         var book = await _db.Books.FindAsync(id);
-        if (book == null) return NotFound();
-        if (book.SellerId != CurrentUserId) return Forbid();
+
+        if (book == null)
+            return NotFound();
+
+        if (book.SellerId != CurrentUserId)
+            return Forbid();
+
+        var isSold = await _db.PurchaseRequests
+            .AnyAsync(r => r.BookId == id && r.Status == "Accepted");
+
+        if (isSold)
+            return BadRequest(new { message = "Sold books cannot be deleted." });
 
         _db.Books.Remove(book);
         await _db.SaveChangesAsync();
+
         return NoContent();
     }
 }

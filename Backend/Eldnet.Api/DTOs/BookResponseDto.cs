@@ -1,3 +1,4 @@
+
 namespace Eldnet.Api.DTOs
 {
     public class BookResponseDto
@@ -14,5 +15,6 @@ namespace Eldnet.Api.DTOs
         public string Location { get; set; } = string.Empty;
         public string SellerName { get; set; } = string.Empty;
         public bool IsMine { get; set; }
+        public bool IsSold { get; set; }
     }
 }

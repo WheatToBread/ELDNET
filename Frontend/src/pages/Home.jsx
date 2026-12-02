@@ -39,6 +39,11 @@ export default function Home({ user, onLogout }) {
     const [notice, setNotice] = useState('');
     const [draftError, setDraftError] = useState('');
 
+    const [purchaseMessage, setPurchaseMessage] = useState('');
+const [purchaseLoading, setPurchaseLoading] = useState(false);
+const [purchaseNotice, setPurchaseNotice] = useState('');
+const [purchaseError, setPurchaseError] = useState('');
+
     const books = useMemo(
         () => [...apiBooks, ...sampleBooks],
         [apiBooks]
@@ -79,6 +84,43 @@ export default function Home({ user, onLogout }) {
                 : [...prev, id]
         );
     }
+    async function sendPurchaseRequest(event) {
+    event.preventDefault();
+
+    if (!selectedBook) return;
+
+    setPurchaseLoading(true);
+    setPurchaseError('');
+    setPurchaseNotice('');
+
+    try {
+        const { ok, status, data } = await apiFetch(
+            `/api/purchaserequests/${selectedBook.id}`,
+            {
+                method: 'POST',
+                body: {
+                    message: purchaseMessage.trim()
+                }
+            }
+        );
+
+        if (!ok) {
+            setPurchaseError(
+                status === 401
+                    ? 'Your session expired. Please log in again.'
+                    : errorMessage(data, 'Could not send your purchase request.')
+            );
+            return;
+        }
+
+        setPurchaseNotice('Your purchase request was sent to the seller!');
+        setPurchaseMessage('');
+    } catch {
+        setPurchaseError('Unable to reach the server. Please try again.');
+    } finally {
+        setPurchaseLoading(false);
+    }
+}
 
     async function postBook(event) {
         event.preventDefault();
@@ -118,7 +160,10 @@ export default function Home({ user, onLogout }) {
                 return;
             }
 
-            setApiBooks(prev => [toCardBook(data), ...prev]);
+            setApiBooks(prev => [
+    { ...toCardBook(data), isSold: data.isSold ?? false },
+    ...prev
+]);
         } catch {
             setDraftError('Cannot reach the server. Is the backend running?');
             return;
@@ -160,7 +205,10 @@ export default function Home({ user, onLogout }) {
                 });
 
                 if (ok && Array.isArray(data)) {
-                    setApiBooks(data.map(toCardBook));
+                    setApiBooks(data.map(book => ({
+    ...toCardBook(book),
+    isSold: book.isSold ?? false
+})));
                 }
             } catch {
                 // Backend offline: the sample books still show.
@@ -303,6 +351,7 @@ onMarketplace={() => setOnlySaved(false)}
                     onlySaved={onlySaved}
                     setOnlySaved={setOnlySaved}
                     toggleSaved={toggleSaved}
+                    
                     setSelectedBook={setSelectedBook}
                     notice={notice}
                 />
@@ -394,17 +443,78 @@ onMarketplace={() => setOnlySaved(false)}
                             <cite>{selectedBook.seller}</cite>
                         </blockquote>
 
-                        <p className="dialog-help">
-                            Contact and purchases aren't connected yet.
-                        </p>
+                        {selectedBook.isSold ? (
+    <div className="purchase-status sold-status">
+        <strong>Sold</strong>
+        <p>This book is no longer available for purchase.</p>
+    </div>
+) : selectedBook.isMine ? (
+    <div className="purchase-status">
+        <p>This is your listing. You cannot purchase your own book.</p>
+    </div>
+) : apiBooks.some(book => book.id === selectedBook.id) ? (
+    <form
+        className="purchase-request-form"
+        onSubmit={sendPurchaseRequest}
+    >
+        <h3>Interested in this book?</h3>
 
-                        <button
-                            type="button"
-                            onClick={() => setSelectedBook(null)}
-                            className="action"
-                        >
-                            Back to books
-                        </button>
+        <p className="dialog-help">
+            Send the seller a message to express your interest.
+        </p>
+
+        <label htmlFor="purchase-message">
+            Message to seller
+
+            <textarea
+                id="purchase-message"
+                rows={3}
+                maxLength={500}
+                value={purchaseMessage}
+                onChange={event => setPurchaseMessage(event.target.value)}
+                placeholder="Hi! I'm interested in buying this book. Is it still available?"
+            />
+        </label>
+
+        {purchaseError && (
+            <p role="alert" className="purchase-error">
+                {purchaseError}
+            </p>
+        )}
+
+        {purchaseNotice && (
+            <p role="status" className="purchase-success">
+                {purchaseNotice}
+            </p>
+        )}
+
+        <button
+            type="submit"
+            className="action purchase-submit-button"
+            disabled={purchaseLoading || Boolean(purchaseNotice)}
+        >
+            {purchaseLoading
+                ? 'Sending request...'
+                : purchaseNotice
+                    ? 'Request sent'
+                    : 'Send purchase request →'}
+        </button>
+    </form>
+) : (
+    <div className="purchase-status">
+        <p>
+            This is a sample book. Only published marketplace listings can receive purchase requests.
+        </p>
+    </div>
+)}
+
+<button
+    type="button"
+    onClick={() => setSelectedBook(null)}
+    className="action"
+>
+    Back to books
+</button>
 
                     </section>
                 </div>
