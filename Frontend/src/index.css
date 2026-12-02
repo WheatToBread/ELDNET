@@ -2193,3 +2193,144 @@
     margin-top: 25px;
   }
 }
+
+
+/* Purchase Requests Page */
+
+.purchase-requests-page {
+    padding-bottom: 60px;
+}
+
+.purchase-requests-list {
+    display: grid;
+    gap: 16px;
+    margin-top: 28px;
+}
+
+.purchase-request-card {
+    padding: 22px;
+    border: 1px solid #e9e7e1;
+    border-radius: 9px;
+    background: #fff;
+}
+
+.purchase-request-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+}
+
+.purchase-request-card-header h2 {
+    margin: 5px 0 0;
+    font-size: 19px;
+    color: #37352f;
+}
+
+.request-status {
+    padding: 5px 10px;
+    border-radius: 5px;
+    background: #f1f0ed;
+    color: #68665f;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.status-pending {
+    background: #fdf3dc;
+    color: #936a1e;
+}
+
+.status-accepted {
+    background: #e8f4eb;
+    color: #28764b;
+}
+
+.status-declined {
+    background: #f9ecea;
+    color: #a34d3f;
+}
+
+.purchase-request-buyer {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 20px;
+}
+
+.purchase-request-buyer strong {
+    color: #37352f;
+    font-size: 14px;
+}
+
+.purchase-request-buyer span {
+    color: #929088;
+    font-size: 12px;
+}
+
+.purchase-request-message {
+    margin-top: 18px;
+    padding: 14px;
+    border-radius: 7px;
+    background: #faf9f6;
+}
+
+.purchase-request-message span {
+    color: #89867e;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+}
+
+.purchase-request-message p {
+    margin: 8px 0 0;
+    color: #55534d;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.purchase-request-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.purchase-accept-button {
+    background: #37352f;
+    color: white;
+}
+
+.purchase-decline-button {
+    border: 1px solid #e5e2dc;
+    background: white;
+    color: #68665f;
+}
+
+.purchase-requests-empty {
+    padding: 65px 20px;
+    text-align: center;
+    color: #77746c;
+}
+
+.purchase-requests-empty > span {
+    font-size: 32px;
+}
+
+.purchase-requests-empty h2 {
+    margin: 14px 0 8px;
+    color: #37352f;
+    font-size: 20px;
+}
+
+.purchase-requests-empty p {
+    max-width: 400px;
+    margin: auto;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.purchase-requests-page .purchase-error,
+.purchase-requests-page .purchase-success {
+    margin: 16px 0;
+}

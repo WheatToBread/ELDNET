@@ -7,7 +7,8 @@ export default function Navbar({
     savedCount = 0,
     onSaved,
     onMarketplace,
-    onPost
+    onPost,
+    onPurchaseRequests
 }) {
     const [menuOpen, setMenuOpen] = useState(false);
     const [activePage, setActivePage] = useState('marketplace');
@@ -34,6 +35,12 @@ export default function Navbar({
         setActivePage('saved');
         setMenuOpen(false);
         onSaved?.();
+    }
+
+    function goToRequests() {
+        setActivePage('requests');
+        setMenuOpen(false);
+        onPurchaseRequests?.();
     }
 
     function openSell() {
@@ -102,6 +109,15 @@ export default function Navbar({
                                     {savedCount}
                                 </span>
                             )}
+                        </button>
+
+                        <button
+                            type="button"
+                            className={`workspace-nav-item ${activePage === 'requests' ? 'active' : ''}`}
+                            onClick={goToRequests}
+                        >
+                            <span className="workspace-nav-icon">✉</span>
+                            <span>Purchase requests</span>
                         </button>
                     </nav>
 
